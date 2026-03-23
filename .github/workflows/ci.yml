@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-web-app:
+    name: Scaffold web-app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scaffold web-app project
+        id: scaffold
+        uses: ./
+        with:
+          template: web-app
+          name: test-web-app
+          skip-install: 'true'
+
+      - name: Verify output
+        run: |
+          if [ ! -d "${{ steps.scaffold.outputs.project-path }}" ]; then
+            echo "Project directory not found: ${{ steps.scaffold.outputs.project-path }}"
+            exit 1
+          fi
+          echo "Project scaffolded at: ${{ steps.scaffold.outputs.project-path }}"
+          ls "${{ steps.scaffold.outputs.project-path }}"
+
+  test-api-service:
+    name: Scaffold api-service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scaffold api-service project
+        id: scaffold
+        uses: ./
+        with:
+          template: api-service
+          name: test-api
+          skip-install: 'true'
+
+      - name: Verify output
+        run: |
+          if [ ! -d "${{ steps.scaffold.outputs.project-path }}" ]; then
+            echo "Project directory not found: ${{ steps.scaffold.outputs.project-path }}"
+            exit 1
+          fi
+          echo "Project scaffolded at: ${{ steps.scaffold.outputs.project-path }}"
+
+  test-next-app:
+    name: Scaffold next-app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scaffold next-app project
+        id: scaffold
+        uses: ./
+        with:
+          template: next-app
+          name: test-next
+          skip-install: 'true'
+
+      - name: Verify output
+        run: |
+          if [ ! -d "${{ steps.scaffold.outputs.project-path }}" ]; then
+            echo "Project directory not found: ${{ steps.scaffold.outputs.project-path }}"
+            exit 1
+          fi
+          echo "Project scaffolded at: ${{ steps.scaffold.outputs.project-path }}"
+
+  test-output-dir:
+    name: Scaffold into custom output-dir
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scaffold into subdirectory
+        id: scaffold
+        uses: ./
+        with:
+          template: web-app
+          name: my-app
+          output-dir: projects
+          skip-install: 'true'
+
+      - name: Verify output
+        run: |
+          if [ ! -d "${{ steps.scaffold.outputs.project-path }}" ]; then
+            echo "Project directory not found: ${{ steps.scaffold.outputs.project-path }}"
+            exit 1
+          fi
+          echo "Project scaffolded at: ${{ steps.scaffold.outputs.project-path }}"

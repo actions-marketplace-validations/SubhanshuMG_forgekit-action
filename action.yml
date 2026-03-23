@@ -1,0 +1,100 @@
+name: 'ForgeKit'
+description: 'Scaffold production-ready projects for AI, DevOps, and full-stack teams in seconds. Supports web-app, api-service, ml-pipeline, next-app, go-api, and serverless templates.'
+author: 'SubhanshuMG'
+
+branding:
+  icon: 'zap'
+  color: 'blue'
+
+inputs:
+  template:
+    description: 'Template ID to scaffold. One of: web-app, api-service, ml-pipeline, next-app, go-api, serverless.'
+    required: true
+  name:
+    description: 'Name of the project to scaffold.'
+    required: true
+  output-dir:
+    description: 'Directory to scaffold the project into, relative to the workspace root. Defaults to the workspace root.'
+    required: false
+    default: '.'
+  skip-install:
+    description: 'Skip running npm install or pip install after scaffolding. Useful when you want to control the install step separately.'
+    required: false
+    default: 'false'
+  version:
+    description: 'Version of forgekit-cli to use. Defaults to latest.'
+    required: false
+    default: 'latest'
+
+outputs:
+  project-path:
+    description: 'Absolute path to the scaffolded project directory.'
+    value: ${{ steps.scaffold.outputs.project-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Scaffold project
+      id: scaffold
+      shell: bash
+      env:
+        FORGEKIT_NO_TELEMETRY: '1'
+        CI: 'true'
+      run: |
+        set -euo pipefail
+
+        NAME="${{ inputs.name }}"
+        TEMPLATE="${{ inputs.template }}"
+        OUTPUT_DIR="${{ inputs.output-dir }}"
+        SKIP_INSTALL="${{ inputs.skip-install }}"
+        VERSION="${{ inputs.version }}"
+
+        # Validate name — alphanumeric, hyphens, underscores only
+        if ! echo "$NAME" | grep -qE '^[a-zA-Z0-9_-]+$'; then
+          echo "::error::Invalid project name '${NAME}'. Use only letters, numbers, hyphens, and underscores."
+          exit 1
+        fi
+
+        # Validate template
+        VALID_TEMPLATES="web-app api-service ml-pipeline next-app go-api serverless"
+        if ! echo "$VALID_TEMPLATES" | grep -qw "$TEMPLATE"; then
+          echo "::error::Unknown template '${TEMPLATE}'. Valid templates: ${VALID_TEMPLATES}."
+          exit 1
+        fi
+
+        # Build command
+        CMD="npx --yes forgekit-cli@${VERSION} new ${NAME} --template ${TEMPLATE}"
+
+        if [ "${SKIP_INSTALL}" = "true" ]; then
+          CMD="${CMD} --skip-install"
+        fi
+
+        if [ "${OUTPUT_DIR}" != "." ]; then
+          mkdir -p "${OUTPUT_DIR}"
+          CMD="${CMD} --dir ${OUTPUT_DIR}"
+        fi
+
+        echo "::group::ForgeKit scaffold"
+        echo "Template : ${TEMPLATE}"
+        echo "Name     : ${NAME}"
+        echo "Output   : ${OUTPUT_DIR}"
+        echo "Version  : ${VERSION}"
+        echo "Command  : ${CMD}"
+        echo "::endgroup::"
+
+        eval "${CMD}"
+
+        # Resolve absolute project path
+        if [ "${OUTPUT_DIR}" = "." ]; then
+          PROJECT_PATH="${GITHUB_WORKSPACE}/${NAME}"
+        else
+          PROJECT_PATH="${GITHUB_WORKSPACE}/${OUTPUT_DIR}/${NAME}"
+        fi
+
+        echo "project-path=${PROJECT_PATH}" >> "$GITHUB_OUTPUT"
+        echo "::notice::Scaffolded ${TEMPLATE} project at ${PROJECT_PATH}"
