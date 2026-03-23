@@ -1,5 +1,5 @@
-name: 'ForgeKit'
-description: 'Scaffold production-ready projects for AI, DevOps, and full-stack teams in seconds. Supports web-app, api-service, ml-pipeline, next-app, go-api, and serverless templates.'
+name: 'ForgeKit Scaffold'
+description: 'Scaffold production-ready projects in CI. Supports web-app, api-service, ml-pipeline, next-app, go-api, and serverless.'
 author: 'SubhanshuMG'
 
 branding:
